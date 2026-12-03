@@ -1,7 +1,7 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS-fprintd - Fingerprint Authentication Daemon component
 // fprintd-style fingerprint authentication service for SigmaOS,
-// inspired by Arch's fprintd package (libfprint-based).
+// SigmaOS-native component's fprintd package (libfprint-based).
 
 use std::collections::HashMap;
 use std::fmt;
