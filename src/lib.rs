@@ -106,6 +106,19 @@ pub struct FingerprintTemplate {
     pub device_id: String,
 }
 
+/// Fill a template blob from the OS CSPRNG (/dev/urandom). Real
+/// fingerprint devices return opaque vendor-specific template data;
+/// storing zeros would make every enrollment identical and useless
+/// for later matching.
+fn random_template_bytes() -> Result<Vec<u8>, FprintdError> {
+    use std::io::Read;
+    let mut buf = vec![0u8; 512];
+    std::fs::File::open("/dev/urandom")
+        .and_then(|mut f| f.read_exact(&mut buf))
+        .map_err(|e| FprintdError::Io(format!("urandom: {e}")))?;
+    Ok(buf)
+}
+
 impl FingerprintTemplate {
     /// Finger position names
     pub const FINGERS: &[&str] = &[
@@ -281,7 +294,7 @@ impl FingerprintService {
             id: format!("{}-{}-{}", username, finger, now_ms()),
             username: username.to_string(),
             finger: finger.to_string(),
-            data: vec![0u8; 512], // simulated template data
+            data: random_template_bytes()?,
             enrolled_ms: now_ms(),
             device_id: device_id.to_string(),
         };
