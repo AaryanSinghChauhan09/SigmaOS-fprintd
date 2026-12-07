@@ -109,9 +109,16 @@ pub struct FingerprintTemplate {
 impl FingerprintTemplate {
     /// Finger position names
     pub const FINGERS: &[&str] = &[
-        "left-pinky-finger", "left-ring-finger", "left-middle-finger",
-        "left-index-finger", "left-thumb", "right-thumb", "right-index-finger",
-        "right-middle-finger", "right-ring-finger", "right-pinky-finger",
+        "left-pinky-finger",
+        "left-ring-finger",
+        "left-middle-finger",
+        "left-index-finger",
+        "left-thumb",
+        "right-thumb",
+        "right-index-finger",
+        "right-middle-finger",
+        "right-ring-finger",
+        "right-pinky-finger",
     ];
 
     /// Validate finger name
@@ -140,7 +147,9 @@ pub enum AuthResult {
 }
 
 impl AuthResult {
-    pub fn is_success(&self) -> bool { *self == Self::Success }
+    pub fn is_success(&self) -> bool {
+        *self == Self::Success
+    }
 }
 
 /// An authentication session
@@ -185,14 +194,23 @@ impl FingerprintService {
         }
     }
 
-    pub fn start(&self) { *self.running.lock().unwrap() = true; }
-    pub fn stop(&self) { *self.running.lock().unwrap() = false; }
-    pub fn is_running(&self) -> bool { *self.running.lock().unwrap() }
+    pub fn start(&self) {
+        *self.running.lock().unwrap() = true;
+    }
+    pub fn stop(&self) {
+        *self.running.lock().unwrap() = false;
+    }
+    pub fn is_running(&self) -> bool {
+        *self.running.lock().unwrap()
+    }
 
     // ---- Device management ----
 
     pub fn add_device(&self, device: FingerprintDevice) {
-        self.devices.lock().unwrap().insert(device.id.clone(), device);
+        self.devices
+            .lock()
+            .unwrap()
+            .insert(device.id.clone(), device);
     }
 
     pub fn remove_device(&self, id: &str) {
@@ -210,10 +228,13 @@ impl FingerprintService {
     /// Claim a device for a user (exclusive access)
     pub fn claim_device(&self, device_id: &str, username: &str) -> Result<(), FprintdError> {
         let mut devices = self.devices.lock().unwrap();
-        let device = devices.get_mut(device_id)
+        let device = devices
+            .get_mut(device_id)
             .ok_or_else(|| FprintdError::DeviceNotFound(device_id.to_string()))?;
         if device.claimed_by.is_some() && device.claimed_by.as_deref() != Some(username) {
-            return Err(FprintdError::DeviceClaimed(device.claimed_by.clone().unwrap()));
+            return Err(FprintdError::DeviceClaimed(
+                device.claimed_by.clone().unwrap(),
+            ));
         }
         device.claimed_by = Some(username.to_string());
         Ok(())
@@ -221,7 +242,8 @@ impl FingerprintService {
 
     pub fn release_device(&self, device_id: &str, username: &str) -> Result<(), FprintdError> {
         let mut devices = self.devices.lock().unwrap();
-        let device = devices.get_mut(device_id)
+        let device = devices
+            .get_mut(device_id)
             .ok_or_else(|| FprintdError::DeviceNotFound(device_id.to_string()))?;
         if device.claimed_by.as_deref() != Some(username) {
             return Err(FprintdError::DeviceNotClaimed);
@@ -233,7 +255,12 @@ impl FingerprintService {
     // ---- Template management ----
 
     /// Enroll a fingerprint for a user
-    pub fn enroll(&self, username: &str, device_id: &str, finger: &str) -> Result<FingerprintTemplate, FprintdError> {
+    pub fn enroll(
+        &self,
+        username: &str,
+        device_id: &str,
+        finger: &str,
+    ) -> Result<FingerprintTemplate, FprintdError> {
         if !self.is_running() {
             return Err(FprintdError::NotRunning);
         }
@@ -242,7 +269,8 @@ impl FingerprintService {
         }
 
         let devices = self.devices.lock().unwrap();
-        let device = devices.get(device_id)
+        let device = devices
+            .get(device_id)
             .ok_or_else(|| FprintdError::DeviceNotFound(device_id.to_string()))?;
         if !device.is_enrollable() {
             return Err(FprintdError::DeviceNotEnrollable);
@@ -259,7 +287,10 @@ impl FingerprintService {
         };
 
         let mut templates = self.templates.lock().unwrap();
-        templates.entry(username.to_string()).or_default().push(template.clone());
+        templates
+            .entry(username.to_string())
+            .or_default()
+            .push(template.clone());
 
         // Update device count
         if let Some(d) = self.devices.lock().unwrap().get_mut(device_id) {
@@ -287,7 +318,9 @@ impl FingerprintService {
 
     /// List fingerprints for a user
     pub fn list_fingerprints(&self, username: &str) -> Vec<FingerprintTemplate> {
-        self.templates.lock().unwrap()
+        self.templates
+            .lock()
+            .unwrap()
             .get(username)
             .cloned()
             .unwrap_or_default()
@@ -296,12 +329,18 @@ impl FingerprintService {
     // ---- Authentication ----
 
     /// Start an authentication session (verify against stored template)
-    pub fn start_auth(&self, username: &str, device_id: &str, is_identify: bool) -> Result<AuthSession, FprintdError> {
+    pub fn start_auth(
+        &self,
+        username: &str,
+        device_id: &str,
+        is_identify: bool,
+    ) -> Result<AuthSession, FprintdError> {
         if !self.is_running() {
             return Err(FprintdError::NotRunning);
         }
         let devices = self.devices.lock().unwrap();
-        let device = devices.get(device_id)
+        let device = devices
+            .get(device_id)
             .ok_or_else(|| FprintdError::DeviceNotFound(device_id.to_string()))?;
         if device.state != DeviceState::Present {
             return Err(FprintdError::DeviceError);
@@ -310,7 +349,8 @@ impl FingerprintService {
 
         // Check user has fingerprints
         let templates = self.templates.lock().unwrap();
-        let has_templates = templates.get(username)
+        let has_templates = templates
+            .get(username)
             .map(|v| !v.is_empty())
             .unwrap_or(false);
         drop(templates);
@@ -327,14 +367,18 @@ impl FingerprintService {
             result: None,
             started_ms: now_ms(),
         };
-        self.sessions.lock().unwrap().insert(session.id.clone(), session.clone());
+        self.sessions
+            .lock()
+            .unwrap()
+            .insert(session.id.clone(), session.clone());
         Ok(session)
     }
 
     /// Complete authentication with a result
     pub fn complete_auth(&self, session_id: &str, result: AuthResult) -> Result<(), FprintdError> {
         let mut sessions = self.sessions.lock().unwrap();
-        let session = sessions.get_mut(session_id)
+        let session = sessions
+            .get_mut(session_id)
             .ok_or_else(|| FprintdError::SessionNotFound(session_id.to_string()))?;
         session.result = Some(result);
         Ok(())
@@ -342,7 +386,9 @@ impl FingerprintService {
 
     /// Get session result
     pub fn get_auth_result(&self, session_id: &str) -> Option<AuthResult> {
-        self.sessions.lock().unwrap()
+        self.sessions
+            .lock()
+            .unwrap()
             .get(session_id)
             .and_then(|s| s.result)
     }
@@ -359,7 +405,9 @@ impl FingerprintService {
 
     /// Check if user has any fingerprints enrolled
     pub fn has_fingerprints(&self, username: &str) -> bool {
-        self.templates.lock().unwrap()
+        self.templates
+            .lock()
+            .unwrap()
             .get(username)
             .map(|v| !v.is_empty())
             .unwrap_or(false)
@@ -367,11 +415,16 @@ impl FingerprintService {
 }
 
 impl Default for FingerprintService {
-    fn default() -> Self { Self::new() }
+    fn default() -> Self {
+        Self::new()
+    }
 }
 
 fn now_ms() -> u64 {
-    SystemTime::now().duration_since(UNIX_EPOCH).unwrap_or_default().as_millis() as u64
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .unwrap_or_default()
+        .as_millis() as u64
 }
 
 #[derive(Debug)]
@@ -432,7 +485,9 @@ mod tests {
         let svc = FingerprintService::new();
         svc.start();
         svc.add_device(test_device());
-        let t = svc.enroll("alice", "usb:8087:0a2b", "right-index-finger").unwrap();
+        let t = svc
+            .enroll("alice", "usb:8087:0a2b", "right-index-finger")
+            .unwrap();
         assert_eq!(t.username, "alice");
         assert_eq!(t.finger, "right-index-finger");
         assert!(svc.has_fingerprints("alice"));
@@ -462,7 +517,8 @@ mod tests {
         let svc = FingerprintService::new();
         svc.start();
         svc.add_device(test_device());
-        svc.enroll("alice", "usb:8087:0a2b", "right-index-finger").unwrap();
+        svc.enroll("alice", "usb:8087:0a2b", "right-index-finger")
+            .unwrap();
 
         let session = svc.start_auth("alice", "usb:8087:0a2b", false).unwrap();
         svc.complete_auth(&session.id, AuthResult::Success).unwrap();
@@ -498,6 +554,9 @@ mod tests {
         svc.enroll("alice", "usb:8087:0a2b", "right-thumb").unwrap();
         let session = svc.start_auth("alice", "usb:8087:0a2b", false).unwrap();
         svc.cancel_auth(&session.id).unwrap();
-        assert_eq!(svc.get_auth_result(&session.id), Some(AuthResult::Cancelled));
+        assert_eq!(
+            svc.get_auth_result(&session.id),
+            Some(AuthResult::Cancelled)
+        );
     }
 }
