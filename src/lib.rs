@@ -13,7 +13,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 // ============================================================================
 
 /// Fingerprint sensor type
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub enum SensorType {
     /// Optical sensor
     Optical,
@@ -24,7 +24,7 @@ pub enum SensorType {
 }
 
 /// Fingerprint device state
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub enum DeviceState {
     /// Device is present and ready
     Present,
@@ -37,7 +37,7 @@ pub enum DeviceState {
 }
 
 /// A fingerprint reader device
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct FingerprintDevice {
     /// Device ID (e.g. "usb:8087:0a2b")
     pub id: String,
@@ -90,7 +90,7 @@ impl FingerprintDevice {
 // ============================================================================
 
 /// A stored fingerprint template
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct FingerprintTemplate {
     /// Unique template ID
     pub id: String,
@@ -132,7 +132,7 @@ impl FingerprintTemplate {
 // ============================================================================
 
 /// Authentication result
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub enum AuthResult {
     /// Authentication succeeded
     Success,
@@ -153,7 +153,7 @@ impl AuthResult {
 }
 
 /// An authentication session
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct AuthSession {
     /// Session ID
     pub id: String,
@@ -412,6 +412,52 @@ impl FingerprintService {
             .map(|v| !v.is_empty())
             .unwrap_or(false)
     }
+
+    // ---- Persistence ----
+
+    /// Persist devices, templates, sessions, and running state as JSON.
+    pub fn save_to(&self, path: &std::path::Path) -> std::io::Result<()> {
+        let state = ServiceState {
+            running: self.is_running(),
+            devices: self.list_devices(),
+            templates: self.templates.lock().unwrap().clone(),
+            sessions: self.sessions.lock().unwrap().clone(),
+        };
+        let text = serde_json::to_string_pretty(&state)
+            .map_err(|e| std::io::Error::new(std::io::ErrorKind::InvalidData, e))?;
+        if let Some(parent) = path.parent() {
+            std::fs::create_dir_all(parent)?;
+        }
+        std::fs::write(path, text)
+    }
+
+    /// Load persisted state. Missing file yields a fresh stopped service.
+    pub fn load_from(path: &std::path::Path) -> Result<Self, FprintdError> {
+        let svc = Self::new();
+        let text = match std::fs::read_to_string(path) {
+            Ok(t) => t,
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(svc),
+            Err(e) => return Err(FprintdError::Io(e.to_string())),
+        };
+        let state: ServiceState = serde_json::from_str(&text)
+            .map_err(|e| FprintdError::Io(format!("corrupt state file: {e}")))?;
+        for d in state.devices {
+            svc.add_device(d);
+        }
+        *svc.templates.lock().unwrap() = state.templates;
+        *svc.sessions.lock().unwrap() = state.sessions;
+        *svc.running.lock().unwrap() = state.running;
+        Ok(svc)
+    }
+}
+
+/// Snapshot of serializable service state.
+#[derive(serde::Serialize, serde::Deserialize)]
+struct ServiceState {
+    running: bool,
+    devices: Vec<FingerprintDevice>,
+    templates: HashMap<String, Vec<FingerprintTemplate>>,
+    sessions: HashMap<String, AuthSession>,
 }
 
 impl Default for FingerprintService {
@@ -439,6 +485,8 @@ pub enum FprintdError {
     NoFingerprints(String),
     TemplateNotFound(String),
     SessionNotFound(String),
+    /// Underlying I/O or serialization failure.
+    Io(String),
 }
 
 impl fmt::Display for FprintdError {
@@ -454,6 +502,7 @@ impl fmt::Display for FprintdError {
             Self::NoFingerprints(u) => write!(f, "no fingerprints for user: {}", u),
             Self::TemplateNotFound(t) => write!(f, "template not found: {}", t),
             Self::SessionNotFound(s) => write!(f, "session not found: {}", s),
+            Self::Io(e) => write!(f, "io error: {e}"),
         }
     }
 }
