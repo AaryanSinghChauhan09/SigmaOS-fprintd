@@ -1,3 +1,4 @@
+#![forbid(unsafe_code)]
 //! sigmaos-fprintd — fingerprint service CLI (fprintd-style).
 //!
 //! Commands:
