@@ -98,7 +98,10 @@ pub struct FingerprintTemplate {
     pub username: String,
     /// Finger name (e.g. "right-index-finger")
     pub finger: String,
-    /// Template data (simulated — real impl stores binary template)
+    /// Opaque template blob. Real fingerprint hardware returns
+    /// vendor-specific binary templates; this store keeps whatever
+    /// bytes enrollment produced (CSPRNG-filled when no device is
+    /// attached — see `random_template_bytes`).
     pub data: Vec<u8>,
     /// When enrolled
     pub enrolled_ms: u64,
