@@ -208,13 +208,13 @@ impl FingerprintService {
     }
 
     pub fn start(&self) {
-        *self.running.lock().unwrap() = true;
+        *self.running.lock().unwrap_or_else(|e| e.into_inner()) = true;
     }
     pub fn stop(&self) {
-        *self.running.lock().unwrap() = false;
+        *self.running.lock().unwrap_or_else(|e| e.into_inner()) = false;
     }
     pub fn is_running(&self) -> bool {
-        *self.running.lock().unwrap()
+        *self.running.lock().unwrap_or_else(|e| e.into_inner())
     }
 
     // ---- Device management ----
@@ -227,20 +227,32 @@ impl FingerprintService {
     }
 
     pub fn remove_device(&self, id: &str) {
-        self.devices.lock().unwrap().remove(id);
+        self.devices
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .remove(id);
     }
 
     pub fn get_device(&self, id: &str) -> Option<FingerprintDevice> {
-        self.devices.lock().unwrap().get(id).cloned()
+        self.devices
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .get(id)
+            .cloned()
     }
 
     pub fn list_devices(&self) -> Vec<FingerprintDevice> {
-        self.devices.lock().unwrap().values().cloned().collect()
+        self.devices
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .values()
+            .cloned()
+            .collect()
     }
 
     /// Claim a device for a user (exclusive access)
     pub fn claim_device(&self, device_id: &str, username: &str) -> Result<(), FprintdError> {
-        let mut devices = self.devices.lock().unwrap();
+        let mut devices = self.devices.lock().unwrap_or_else(|e| e.into_inner());
         let device = devices
             .get_mut(device_id)
             .ok_or_else(|| FprintdError::DeviceNotFound(device_id.to_string()))?;
@@ -254,7 +266,7 @@ impl FingerprintService {
     }
 
     pub fn release_device(&self, device_id: &str, username: &str) -> Result<(), FprintdError> {
-        let mut devices = self.devices.lock().unwrap();
+        let mut devices = self.devices.lock().unwrap_or_else(|e| e.into_inner());
         let device = devices
             .get_mut(device_id)
             .ok_or_else(|| FprintdError::DeviceNotFound(device_id.to_string()))?;
@@ -281,7 +293,7 @@ impl FingerprintService {
             return Err(FprintdError::InvalidFinger(finger.to_string()));
         }
 
-        let devices = self.devices.lock().unwrap();
+        let devices = self.devices.lock().unwrap_or_else(|e| e.into_inner());
         let device = devices
             .get(device_id)
             .ok_or_else(|| FprintdError::DeviceNotFound(device_id.to_string()))?;
@@ -299,14 +311,19 @@ impl FingerprintService {
             device_id: device_id.to_string(),
         };
 
-        let mut templates = self.templates.lock().unwrap();
+        let mut templates = self.templates.lock().unwrap_or_else(|e| e.into_inner());
         templates
             .entry(username.to_string())
             .or_default()
             .push(template.clone());
 
         // Update device count
-        if let Some(d) = self.devices.lock().unwrap().get_mut(device_id) {
+        if let Some(d) = self
+            .devices
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .get_mut(device_id)
+        {
             d.stored_fingerprints += 1;
         }
 
@@ -315,12 +332,17 @@ impl FingerprintService {
 
     /// Delete a fingerprint template
     pub fn delete_template(&self, template_id: &str) -> Result<(), FprintdError> {
-        let mut templates = self.templates.lock().unwrap();
+        let mut templates = self.templates.lock().unwrap_or_else(|e| e.into_inner());
         for user_templates in templates.values_mut() {
             if let Some(pos) = user_templates.iter().position(|t| t.id == template_id) {
                 let template = user_templates.remove(pos);
                 // Update device count
-                if let Some(d) = self.devices.lock().unwrap().get_mut(&template.device_id) {
+                if let Some(d) = self
+                    .devices
+                    .lock()
+                    .unwrap_or_else(|e| e.into_inner())
+                    .get_mut(&template.device_id)
+                {
                     d.stored_fingerprints = d.stored_fingerprints.saturating_sub(1);
                 }
                 return Ok(());
@@ -351,7 +373,7 @@ impl FingerprintService {
         if !self.is_running() {
             return Err(FprintdError::NotRunning);
         }
-        let devices = self.devices.lock().unwrap();
+        let devices = self.devices.lock().unwrap_or_else(|e| e.into_inner());
         let device = devices
             .get(device_id)
             .ok_or_else(|| FprintdError::DeviceNotFound(device_id.to_string()))?;
@@ -361,7 +383,7 @@ impl FingerprintService {
         drop(devices);
 
         // Check user has fingerprints
-        let templates = self.templates.lock().unwrap();
+        let templates = self.templates.lock().unwrap_or_else(|e| e.into_inner());
         let has_templates = templates
             .get(username)
             .map(|v| !v.is_empty())
@@ -389,7 +411,7 @@ impl FingerprintService {
 
     /// Complete authentication with a result
     pub fn complete_auth(&self, session_id: &str, result: AuthResult) -> Result<(), FprintdError> {
-        let mut sessions = self.sessions.lock().unwrap();
+        let mut sessions = self.sessions.lock().unwrap_or_else(|e| e.into_inner());
         let session = sessions
             .get_mut(session_id)
             .ok_or_else(|| FprintdError::SessionNotFound(session_id.to_string()))?;
@@ -413,7 +435,12 @@ impl FingerprintService {
 
     /// List all sessions
     pub fn list_sessions(&self) -> Vec<AuthSession> {
-        self.sessions.lock().unwrap().values().cloned().collect()
+        self.sessions
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .values()
+            .cloned()
+            .collect()
     }
 
     /// Check if user has any fingerprints enrolled
@@ -433,8 +460,16 @@ impl FingerprintService {
         let state = ServiceState {
             running: self.is_running(),
             devices: self.list_devices(),
-            templates: self.templates.lock().unwrap().clone(),
-            sessions: self.sessions.lock().unwrap().clone(),
+            templates: self
+                .templates
+                .lock()
+                .unwrap_or_else(|e| e.into_inner())
+                .clone(),
+            sessions: self
+                .sessions
+                .lock()
+                .unwrap_or_else(|e| e.into_inner())
+                .clone(),
         };
         let text = serde_json::to_string_pretty(&state)
             .map_err(|e| std::io::Error::new(std::io::ErrorKind::InvalidData, e))?;
@@ -457,9 +492,9 @@ impl FingerprintService {
         for d in state.devices {
             svc.add_device(d);
         }
-        *svc.templates.lock().unwrap() = state.templates;
-        *svc.sessions.lock().unwrap() = state.sessions;
-        *svc.running.lock().unwrap() = state.running;
+        *svc.templates.lock().unwrap_or_else(|e| e.into_inner()) = state.templates;
+        *svc.sessions.lock().unwrap_or_else(|e| e.into_inner()) = state.sessions;
+        *svc.running.lock().unwrap_or_else(|e| e.into_inner()) = state.running;
         Ok(svc)
     }
 }
