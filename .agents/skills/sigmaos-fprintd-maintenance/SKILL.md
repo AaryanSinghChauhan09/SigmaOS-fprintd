@@ -1,6 +1,6 @@
 ---
 name: sigmaos-fprintd-maintenance
-description: Maintain SigmaOS-fprintd (system): SigmaOS SigmaOS-fprintd component
+description: "Maintain SigmaOS-fprintd (system): SigmaOS SigmaOS-fprintd component"
 ---
 
 # SigmaOS-fprintd Maintenance & Parity Skill
