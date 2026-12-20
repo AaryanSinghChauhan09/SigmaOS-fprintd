@@ -3,7 +3,7 @@ name = "SigmaOS-fprintd"
 tier = 2
 stability = "beta"
 language = "rust"
-description = "SigmaOS SigmaOS-fprintd component"
+description = "sigmaos-fprintd — fingerprint service CLI (fprintd-style)"
 upstream = []
 
 [contract]
