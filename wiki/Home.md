@@ -1,6 +1,6 @@
 # SigmaOS-fprintd
 
-SigmaOS SigmaOS-fprintd component
+sigmaos-fprintd — fingerprint service CLI (fprintd-style).
 
 ## Overview
 
