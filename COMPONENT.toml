@@ -7,7 +7,7 @@ description = "sigmaos-fprintd — fingerprint service CLI (fprintd-style)"
 upstream = []
 
 [contract]
-provides = ["component"]
+provides = ["fprintd", "sigmaos-fprintd"]
 depends_on = []
 
 [maturity]
