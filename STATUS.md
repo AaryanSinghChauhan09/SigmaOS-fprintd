@@ -4,7 +4,7 @@
 
 ## 1. Current Working Status
 
-- **Description:** SigmaOS SigmaOS-fprintd component
+- **Description:** sigmaos-fprintd — fingerprint service CLI (fprintd-style)
 - **Working State:** **Implemented & Tested**
 - **Component Metadata:** Name `SigmaOS-fprintd` · Version `0.1.0` · Kind `component` · Category `Components`
 - **Declared Maturity:** `Implemented` | **Active Registry (`COMPONENTS-ACTIVE.toml`):** No
