@@ -4,7 +4,7 @@ sigmaos-fprintd — fingerprint service CLI (fprintd-style)
 
 ## Component contract
 
-- **Provides:** component
+- **Provides:** `fprintd`, `sigmaos-fprintd`
 - **Maturity:** Implemented
 - **Language:** rust
 
