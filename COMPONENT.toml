@@ -4,6 +4,7 @@ tier = 2
 stability = "beta"
 language = "rust"
 description = "sigmaos-fprintd — fingerprint service CLI (fprintd-style)"
+license = "GPL-3.0-or-later"
 upstream = []
 
 [contract]
