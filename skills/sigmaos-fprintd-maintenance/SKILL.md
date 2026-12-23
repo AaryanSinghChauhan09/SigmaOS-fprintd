@@ -20,7 +20,7 @@ Use this skill whenever modifying `SigmaOS-fprintd` code, tests, manifests, or d
 | **Language** | rust |
 | **License** | GPL-3.0-or-later |
 | **Tier** | Tier 2 |
-| **Provides** | "component" |
+| **Provides** | "fprintd", "sigmaos-fprintd" |
 | **Depends on** | None declared |
 
 ## 2. Current Status
