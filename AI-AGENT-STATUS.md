@@ -7,11 +7,11 @@ state. Regenerate rather than hand-editing; per-repo truth lives in
 ## Current working status
 
 - **Component:** SigmaOS-fprintd
-- **Description:** sigmaos-fprintd — fingerprint service CLI (fprintd-style)
+- **Description:** Fingerprint service CLI (fprintd-style)
 - **Implementation:** Rust — 3 source file(s), ~954 LOC + 1 shell script(s), ~78 LOC
 - **Language:** rust · **Maturity:** Implemented
 - **Tests:** `tests/` present · **CI workflows:** 2
-- **Last commit:** fix: define root before repo_of so check resolves deps under set -u (2026-12-22)
+- **Last commit:** docs: strip name-prefix from component description (2026-12-23)
 - **Working tree:** clean
 
 ## Connection status
