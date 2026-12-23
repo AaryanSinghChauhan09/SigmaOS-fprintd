@@ -1,10 +1,10 @@
 # SigmaOS-fprintd
 
-sigmaos-fprintd — fingerprint service CLI (fprintd-style).
+Fingerprint service CLI (fprintd-style).
 
 ## Overview
 
-`SigmaOS-fprintd` — sigmaos-fprintd — fingerprint service CLI (fprintd-style). It follows the fleet-wide
+`SigmaOS-fprintd` — Fingerprint service CLI (fprintd-style). It follows the fleet-wide
 engineering principles: single responsibility, fail-fast errors, secure
 defaults, AAA-tested code, and SigmaOS identity only.
 

@@ -1,6 +1,6 @@
 # SigmaOS-fprintd
 
-- **Description:** sigmaos-fprintd — fingerprint service CLI (fprintd-style)
+- **Description:** Fingerprint service CLI (fprintd-style)
 - **Language:** rust · **Maturity:** Implemented
 - **Implementation:** Rust crate — 2 source file(s), ~944 non-empty LOC
 - **Tests:** `tests/` present

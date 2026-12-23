@@ -3,7 +3,7 @@ name = "fprintd"
 version = "0.1.0"
 edition = "2021"
 license = "GPL-3.0-or-later"
-description = "sigmaos-fprintd — fingerprint service CLI (fprintd-style)"
+description = "Fingerprint service CLI (fprintd-style)"
 
 [dependencies]
 serde = { version = "1", features = ["derive"] }
